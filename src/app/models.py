@@ -1,3 +1,4 @@
+
 """Моделі даних сервісу."""
 
 from datetime import datetime
@@ -16,6 +17,12 @@ class ItemCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str = ""
     status: ItemStatus = ItemStatus.new
+
+
+class ItemUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    status: ItemStatus | None = None
 
 
 class Item(ItemCreate):

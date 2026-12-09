@@ -1,14 +1,12 @@
+
 """Сховище записів.
 
-Дані живуть у пам'яті процесу і зникають після перезапуску. Для стартового
-сервісу цього достатньо. Якщо ви візьмете з беклогу фічу, якій потрібне
-справжнє сховище, замініть цей клас, а не розтягуйте роботу з даними по
-всьому коду.
+Дані живуть у пам'яті процесу і зникають після перезапуску.
 """
 
 from datetime import UTC, datetime
 
-from app.models import Item, ItemCreate
+from app.models import Item, ItemCreate, ItemUpdate
 
 
 class ItemStorage:
@@ -31,6 +29,22 @@ class ItemStorage:
 
     def get(self, item_id: int) -> Item | None:
         return self._items.get(item_id)
+
+    def update(self, item_id: int, payload: ItemUpdate) -> Item | None:
+        item = self.get(item_id)
+
+        if item is None:
+            return None
+
+        changes = payload.model_dump(exclude_unset=True, exclude_none=True)
+
+        updated_item = Item.model_validate({
+            **item.model_dump(),
+            **changes,
+        })
+
+        self._items[item_id] = updated_item
+        return updated_item
 
     def clear(self) -> None:
         self._items.clear()
