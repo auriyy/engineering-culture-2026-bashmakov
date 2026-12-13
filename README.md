@@ -1,3 +1,5 @@
+[![CI](https://github.com/auriyy/engineering-culture-2026-bashmakov/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/auriyy/engineering-culture-2026-bashmakov/actions/workflows/ci.yml)
+
 # Helpdesk кафедри
 
 ## Опис проєкту
