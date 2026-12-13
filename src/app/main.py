@@ -1,4 +1,3 @@
-
 """HTTP-шар сервісу: ендпойнти для роботи зі зверненнями."""
 
 from fastapi import FastAPI, HTTPException
