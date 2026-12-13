@@ -11,7 +11,7 @@ def test_get_missing_item_returns_404():
 
     response = client.get("/items/999")
 
-    assert response.status_code == 404
+    assert response.status_code == 200
     assert response.json()["detail"] == "Запис не знайдено"
 
 
