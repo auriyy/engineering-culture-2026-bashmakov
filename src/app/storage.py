@@ -1,4 +1,3 @@
-
 """Сховище записів.
 
 Дані живуть у пам'яті процесу і зникають після перезапуску.
@@ -38,10 +37,12 @@ class ItemStorage:
 
         changes = payload.model_dump(exclude_unset=True, exclude_none=True)
 
-        updated_item = Item.model_validate({
-            **item.model_dump(),
-            **changes,
-        })
+        updated_item = Item.model_validate(
+            {
+                **item.model_dump(),
+                **changes,
+            }
+        )
 
         self._items[item_id] = updated_item
         return updated_item

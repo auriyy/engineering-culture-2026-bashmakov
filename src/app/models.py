@@ -1,4 +1,3 @@
-
 """Моделі даних сервісу."""
 
 from datetime import datetime
