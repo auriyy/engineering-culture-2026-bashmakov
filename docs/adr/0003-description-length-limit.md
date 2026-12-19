@@ -2,7 +2,9 @@
 
 ## Статус
 
-Accepted, 19.12.2026, PR_URL
+## Статус
+
+Accepted, 19.12.2026, https://github.com/auriyy/engineering-culture-2026-bashmakov/pull/36
 
 ## Контекст
 
