@@ -73,3 +73,6 @@ jobs:
         with:
           name: coverage-html
           path: htmlcov/
+
+      - name: Зібрати Docker-образ
+        run: make build
