@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException, Request
 
 from app import __version__
 from app.config import settings
+from app.metrics import metrics
 from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
 from app.observability import logger
 from app.storage import storage
@@ -24,7 +25,7 @@ app.include_router(summary_router)
 
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
-    """Записує структуровану інформацію про кожен HTTP-запит."""
+    """Логує HTTP-запити та збирає метрики."""
 
     request_id = uuid4().hex
     request.state.request_id = request_id
@@ -36,6 +37,8 @@ async def log_requests(request: Request, call_next):
 
     except Exception as exc:
         duration_ms = (perf_counter() - started) * 1000
+
+        metrics.record(500, duration_ms)
 
         logger.error(
             "request",
@@ -53,6 +56,8 @@ async def log_requests(request: Request, call_next):
 
     duration_ms = (perf_counter() - started) * 1000
     status = response.status_code
+
+    metrics.record(status, duration_ms)
 
     if status >= 500:
         level = logging.ERROR
@@ -83,6 +88,13 @@ def health() -> dict[str, str]:
     """Перевірка працездатності сервісу."""
 
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/metrics")
+def get_metrics() -> dict:
+    """Повертає статистику HTTP-запитів сервісу."""
+
+    return metrics.snapshot()
 
 
 @app.get("/items", response_model=list[Item])
