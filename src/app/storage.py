@@ -5,6 +5,7 @@
 
 from datetime import UTC, datetime
 
+from app.archive import window
 from app.models import Item, ItemCreate, ItemUpdate
 
 
@@ -24,7 +25,9 @@ class ItemStorage:
         return item
 
     def list_all(self) -> list[Item]:
-        return list(self._items.values())
+        items = list(self._items.values())
+        window.observe(len(items))
+        return items
 
     def get(self, item_id: int) -> Item | None:
         return self._items.get(item_id)
