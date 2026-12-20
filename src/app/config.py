@@ -10,6 +10,8 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
+from app.observability import logger
+
 load_dotenv()
 
 
@@ -30,19 +32,22 @@ class Settings:
 
     @asynccontextmanager
     async def lifespan(self, app):
-        """Перевірка оточення на старті сервера.
+        """Перевірка конфігурації під час запуску сервісу."""
 
-        Значення за замовчуванням для APP_ENV прибране навмисно: сервіс, який
-        тихо піднявся у продакшні як `local`, гірший за сервіс, який не піднявся
-        і сказав чому. Перевірка стоїть тут, а не при імпорті, бо тести
-        імпортують модуль без сервера, а сервер без оточення стартувати не
-        повинен.
-        """
         if not self.app_env:
             raise RuntimeError(
                 "Змінна оточення APP_ENV не задана. Сервіс не стартує без неї: "
                 "задайте APP_ENV в оточенні контейнера, наприклад APP_ENV=local."
             )
+
+        logger.info(
+            "service.start",
+            extra={
+                "app_name": self.app_name,
+                "app_env": self.app_env,
+            },
+        )
+
         yield
 
 
