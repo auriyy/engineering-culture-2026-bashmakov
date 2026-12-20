@@ -1,22 +1,87 @@
 """HTTP-шар сервісу: ендпойнти для роботи зі зверненнями."""
 
-from fastapi import FastAPI, HTTPException
+import logging
+from time import perf_counter
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Request
 
 from app import __version__
 from app.config import settings
 from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
+from app.observability import logger
 from app.storage import storage
 from app.summary import router as summary_router
 
-app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
+app = FastAPI(
+    title=settings.app_name,
+    version=__version__,
+    lifespan=settings.lifespan,
+)
 
-print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
 app.include_router(summary_router)
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Записує структуровану інформацію про кожен HTTP-запит."""
+
+    request_id = uuid4().hex
+    request.state.request_id = request_id
+
+    started = perf_counter()
+
+    try:
+        response = await call_next(request)
+
+    except Exception as exc:
+        duration_ms = (perf_counter() - started) * 1000
+
+        logger.error(
+            "request",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status": 500,
+                "duration_ms": round(duration_ms, 3),
+                "error": type(exc).__name__,
+            },
+        )
+
+        raise
+
+    duration_ms = (perf_counter() - started) * 1000
+    status = response.status_code
+
+    if status >= 500:
+        level = logging.ERROR
+    elif status >= 400:
+        level = logging.WARNING
+    else:
+        level = logging.INFO
+
+    logger.log(
+        level,
+        "request",
+        extra={
+            "request_id": request_id,
+            "method": request.method,
+            "path": request.url.path,
+            "status": status,
+            "duration_ms": round(duration_ms, 3),
+        },
+    )
+
+    response.headers["X-Request-ID"] = request_id
+
+    return response
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    """Проста перевірка живості."""
+    """Перевірка працездатності сервісу."""
+
     return {"status": "ok", "version": __version__}
 
 
@@ -47,23 +112,41 @@ def list_items(
 
 
 @app.post("/items", response_model=Item, status_code=201)
-def create_item(payload: ItemCreate) -> Item:
+def create_item(payload: ItemCreate, request: Request) -> Item:
     item = storage.add(payload)
-    print(f"Створено запис {item.id}")
+
+    logger.info(
+        "item.created",
+        extra={
+            "request_id": request.state.request_id,
+            "item_id": item.id,
+        },
+    )
+
     return item
 
 
 @app.get("/items/{item_id}", response_model=Item)
 def get_item(item_id: int) -> Item:
     item = storage.get(item_id)
+
     if item is None:
-        raise HTTPException(status_code=404, detail="Запис не знайдено")
+        raise HTTPException(
+            status_code=404,
+            detail="Запис не знайдено",
+        )
+
     return item
 
 
 @app.patch("/items/{item_id}", response_model=Item)
 def update_item(item_id: int, payload: ItemUpdate) -> Item:
     item = storage.update(item_id, payload)
+
     if item is None:
-        raise HTTPException(status_code=404, detail="Запис не знайдено")
+        raise HTTPException(
+            status_code=404,
+            detail="Запис не знайдено",
+        )
+
     return item
