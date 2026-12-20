@@ -11,6 +11,7 @@ from app.config import settings
 from app.metrics import metrics
 from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
 from app.observability import logger
+from app.reports import router as reports_router
 from app.storage import storage
 from app.summary import router as summary_router
 
@@ -21,6 +22,7 @@ app = FastAPI(
 )
 
 app.include_router(summary_router)
+app.include_router(reports_router)
 
 
 @app.middleware("http")
